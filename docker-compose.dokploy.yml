@@ -3,10 +3,7 @@
 # Frontend apps (web, admin, space) run locally on the developer machine.
 # Uses Cloudflare R2 for file storage (no Minio needed).
 #
-# Exposed ports for local dev access:
-#   API:      8000  (Django REST API)
-#   Live:     3100  (WebSocket collaborative editing)
-#   Minio:    removed — using R2 instead
+# All services use the root .env file where Dokploy injects Environment Settings.
 
 services:
   api:
@@ -18,6 +15,8 @@ services:
         DOCKER_BUILDKIT: 1
     restart: always
     command: ./bin/docker-entrypoint-api.sh
+    env_file:
+      - .env
     depends_on:
       - plane-db
       - plane-redis
@@ -33,6 +32,8 @@ services:
         DOCKER_BUILDKIT: 1
     restart: always
     command: ./bin/docker-entrypoint-worker.sh
+    env_file:
+      - .env
     depends_on:
       - api
       - plane-db
@@ -47,6 +48,8 @@ services:
         DOCKER_BUILDKIT: 1
     restart: always
     command: ./bin/docker-entrypoint-beat.sh
+    env_file:
+      - .env
     depends_on:
       - api
       - plane-db
@@ -61,6 +64,8 @@ services:
         DOCKER_BUILDKIT: 1
     restart: "no"
     command: ./bin/docker-entrypoint-migrator.sh
+    env_file:
+      - .env
     depends_on:
       - plane-db
       - plane-redis
@@ -73,6 +78,8 @@ services:
       args:
         DOCKER_BUILDKIT: 1
     restart: always
+    env_file:
+      - .env
     depends_on:
       - api
       - plane-redis
@@ -86,10 +93,12 @@ services:
     command: postgres -c 'max_connections=1000'
     volumes:
       - pgdata:/var/lib/postgresql/data
+    env_file:
+      - .env
     environment:
-      POSTGRES_USER: plane
-      POSTGRES_DB: plane
-      POSTGRES_PASSWORD: plane
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       PGDATA: /var/lib/postgresql/data
 
   plane-redis:
@@ -103,10 +112,12 @@ services:
     container_name: plane-mq
     image: rabbitmq:3.13.6-management-alpine
     restart: always
+    env_file:
+      - .env
     environment:
-      RABBITMQ_DEFAULT_USER: plane
-      RABBITMQ_DEFAULT_PASS: plane
-      RABBITMQ_DEFAULT_VHOST: plane
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
 
